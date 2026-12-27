@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SponsorBridge</title>
+<meta name="claude:search" content="SponsorBridge is a light green-and-white prototype for event sponsorships. Organizers post events and manage deals; companies discover events, send offers, message and track reach. Sample data.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Tokens */
+:root{color-scheme:light;--forest:#065F46;--green:#10B981;--mint:#ECFDF5;--line:#E2E8E5;--text:#111827;--sub:#4B5563;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{background:#F6F8F7;color:var(--text);font:14px/1.55 Inter,system-ui,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+input[type=range]{padding:0;accent-color:var(--green)}
+label{display:grid;gap:4px;color:var(--sub)}
+h1,h2,h3{color:var(--forest);letter-spacing:-.01em}h1{font-size:24px}h2,h3{font-size:15px}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+/* Layout */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:#fff;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 20px}
+.shell{display:grid;grid-template-columns:200px minmax(0,1fr);gap:24px;max-width:1180px;margin:auto;padding:24px 20px}
+nav{display:flex;flex-direction:column;gap:4px;overflow-x:auto}
+main,.stack,form{display:grid;gap:14px;align-content:start}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:8px;align-content:start;min-width:0;overflow-wrap:anywhere;transition:box-shadow .2s}
+.card:hover{box-shadow:0 8px 22px #065f4614}
+.card b.big{font-size:22px;color:var(--forest)}
+footer{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:20px;color:var(--sub)}
+/* Controls */
+.btn,nav button,.seg button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.primary{background:var(--green)!important;border-color:var(--green)!important;color:#05261b;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px}
+.seg button{border:0;border-radius:99px}
+nav button{border:0;background:none;text-align:left}
+[aria-pressed=true]{background:var(--mint)!important;color:var(--forest);font-weight:600}
+.tag{background:var(--mint);color:var(--forest);border-radius:99px;padding:1px 9px;font-size:12px;font-weight:500}
+.Pending,.Negotiating,.Invited{background:#fffbeb;color:#B45309}.Declined{background:#fff1f2;color:#E11D48}
+.bar{height:8px;background:var(--mint);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+.sub{color:var(--sub)}
+dialog{border:0;padding:22px;width:min(500px,100%);height:100%;max-height:100%;margin:0 0 0 auto;overflow:auto;color:var(--text)}
+dialog[open]{animation:in .2s}@keyframes in{from{transform:translateX(30px);opacity:0}}
+dialog::backdrop{background:#11182755}
+.msg{padding:8px 10px;border-radius:8px;background:#F6F8F7;overflow-wrap:anywhere}
+#toast{inset:auto auto calc(16px + env(safe-area-inset-bottom,0px)) 50%;transform:translateX(-50%);border:0;border-radius:8px;background:var(--forest);color:#fff;padding:9px 14px}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}nav{flex-direction:row}header{position:static}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h2>◧ SponsorBridge</h2>
+  <div class="seg" id="roles"></div>
+  <div class="row"><input id="q" type="search" placeholder="Quick search" aria-label="Quick search" style="width:160px"><button class="btn" data-a="bell" id="bell"></button><span class="tag" id="me"></span></div>
+</header>
+<div class="shell"><nav id="nav"></nav><main id="app"></main></div>
+<footer>SponsorBridge — Interactive MVP prototype using local sample data.<button class="btn" data-a="reset">Reset Demo Data</button></footer>
+<dialog id="dlg" aria-label="Details"></dialog><div id="toast" popover="manual" role="status"></div>
+<script>
+/* ===== Sample data (amounts stored in USD) ===== */
+const KEY='sponsorbridge-v2', RATE=140; // illustrative Rs. per $
+const T=(n,k,p,s,perks)=>({n,k,p,s,perks});
+const E=(id,title,cat,date,loc,aud,demo,past,tiers,pitch='')=>({id,title,cat,date,loc,aud,demo,past,tiers,pitch});
+const C=(id,name,ind,budget,aud,cats)=>({id,name,ind,budget,aud,cats});
+const D=(id,e,s,t,st,note)=>({id,e,s,t,st,note,msgs:[]});
+function seed(){const x={role:'org',tab:{org:'Overview',co:'Discover Events'},co:'s1',rs:false,
+ events:[
+ E('e1','National Inter-College Hackathon','Tech','2027-02-20','City Engineering College',800,'CS and IT students, ages 18–23','2026: 620 attendees, 90 projects',[T('Title','Cash',1500,1,'Naming rights, 5-min stage pitch, Booth space'),T('Gold','Cash',600,3,'Banner logo, Booth space'),T('In-Kind','In-Kind',250,2,'Website logo, Product desk')]),
+ E('e2','Valley Futsal Championship','Sports','2027-01-30','Riverside Futsal Arena',1200,'Players and fans, ages 16–35','2026: 24 teams, 900 spectators',[T('Title','Cash',900,1,'Jersey logo, Trophy naming'),T('In-Kind','In-Kind',200,3,'Pitch-side banner, Sampling stall')]),
+ E('e3','Regional Robotics Expo','Tech','2027-03-14','Community Innovation Hall',500,'STEM students, teachers, parents','2026: 40 robots, 410 visitors',[T('Gold','Cash',500,2,'Banner logo, Demo table'),T('In-Kind','In-Kind',300,2,'Named prize, Website logo')]),
+ E('e4','Youth Debate League','Academic','2027-04-05','National Library Auditorium',300,'College debaters and faculty','2026: 32 teams',[T('Title','Cash',400,1,'Opening remarks, Certificate logo'),T('In-Kind','In-Kind',100,2,'Refreshment mention')]),
+ E('e5','Campus Indie Music & Arts Fest','Cultural','2027-05-08','University Open Grounds',2500,'Students and young professionals','2026: 1,900 visitors, 30 stalls',[T('Title','Cash',2000,1,'Main stage naming, Video ads'),T('Gold','Cash',750,3,'Stall space, Banner logo'),T('In-Kind','In-Kind',300,4,'Sampling stall')])],
+ sponsors:[C('s1','TechHub Electronics','Electronics','$200–1,500','Engineering students','Tech'),C('s2','Brew & Bean Roasters','Food & Beverage','$100–500','Young adults','Sports, Cultural'),C('s3','LearnLoop EdTech','Education','$300–1,000','College students','Academic, Tech'),C('s4','SwiftNet Fiber','Internet','$500–2,500','Households and students','Sports, Cultural')],
+ deals:[D('d1','e1','s1',1,'Pending','We would like a booth near registration.'),D('d2','e2','s2',1,'Confirmed','Cold brew for all teams.'),D('d3','e3','s3',0,'Negotiating','Can we add a short workshop?'),D('d4','e5','s4',0,'Confirmed','We can also provide event Wi-Fi.')],
+ notes:[{to:'org',text:'TechHub Electronics requested Gold for National Inter-College Hackathon',read:false}]};
+ x.deals.forEach(d=>{const t=x.events.find(e=>e.id===d.e).tiers[d.t];d.amt=t.p;d.k=t.k});return x}
+
+/* ===== State, persistence, helpers ===== */
+let S=seed();try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+let f={cat:'',type:'',max:2000,sort:'cpr',ind:'',bud:''},q='';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const money=(n,dp=0)=>(S.rs?'Rs. ':'$')+(n*(S.rs?RATE:1)).toLocaleString('en-US',{maximumFractionDigits:dp,minimumFractionDigits:dp});
+const ev=id=>S.events.find(e=>e.id===id), sp=id=>S.sponsors.find(s=>s.id===id);
+const sum=(a,fn)=>a.reduce((n,x)=>n+fn(x),0);
+const won=fn=>S.deals.filter(d=>d.st==='Confirmed'&&fn(d));
+const taken=(e,i)=>won(d=>d.e===e.id&&d.t===i).length;
+const low=e=>Math.min(...e.tiers.filter(t=>!f.type||t.k===f.type).map(t=>t.p));
+const tag=s=>`<span class="tag ${s}">${s}</span>`;
+const bar=(v,m)=>`<div class="bar"><i style="width:${m?Math.min(100,v/m*100):0}%"></i></div>`;
+const opt=(a,sel)=>a.map(v=>{const [k,l]=Array.isArray(v)?v:[v,v];return `<option value="${esc(k)}" ${k==sel?'selected':''}>${esc(l)}</option>`}).join('');
+const hit=s=>s.toLowerCase().includes(q.toLowerCase());
+const btn=(a,id,label,cls='')=>`<button type="button" class="btn ${cls}" data-a="${a}" data-id="${id}">${label}</button>`;
+const kpis=a=>`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr))">${a.map(([l,v])=>`<div class="card"><span class="tag" style="justify-self:start">${l}</span><b class="big">${v}</b></div>`).join('')}</div>`;
+const notify=(to,text)=>S.notes.unshift({to,text,read:false});
+let tm;function toast(m){const t=$('#toast');t.textContent=m;t.hidePopover();t.showPopover();clearTimeout(tm);tm=setTimeout(()=>t.hidePopover(),2500)}
+const dealCard=d=>`<div class="card"><div class="row"><h3>${esc(S.role==='org'?sp(d.s).name:ev(d.e).title)}</h3>${tag(d.st)}</div>
+ <span>${esc(S.role==='org'?ev(d.e).title:ev(d.e).date)}</span><span class="sub">${esc(ev(d.e).tiers[d.t].n)}, ${money(d.amt)} ${d.k}</span>
+ ${S.role==='co'?`<span class="sub">Perks: ${esc(ev(d.e).tiers[d.t].perks)}</span>`:''}${btn('deal',d.id,S.role==='org'?'View request':'Message Organizer')}</div>`;
+const columns=(list,groups)=>`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">${groups.map(([name,sts])=>{const l=list.filter(d=>sts.includes(d.st));return `<div class="stack"><h2>${name} (${l.length})</h2>${l.map(dealCard).join('')||'<span class="sub">Nothing here yet.</span>'}</div>`}).join('')}</div>`;
+
+/* ===== Organizer pages ===== */
+const eventCard=e=>{const goal=sum(e.tiers,t=>t.p*t.s),got=sum(won(d=>d.e===e.id),d=>d.amt);return `<div class="card"><div class="row">${tag(e.cat)}<span class="sub">${e.date}</span></div><h3>${esc(e.title)}</h3><span class="sub">${esc(e.loc)}, reach ${e.aud}</span>${bar(got,goal)}<span>${money(got)} of ${money(goal)}</span><div>${e.tiers.map((t,i)=>`<span class="tag">${Math.max(0,t.s-taken(e,i))}/${t.s} ${esc(t.n)} left</span> `).join('')}</div></div>`};
+const org={
+ 'Overview':()=>{const w=won(()=>true);return kpis([['Total Funding Secured',money(sum(w,d=>d.amt))],['Confirmed Sponsors',new Set(w.map(d=>d.s)).size],['Active Events',S.events.length],['Pending Requests',S.deals.filter(d=>d.st==='Pending').length]])+
+  `<div class="card"><h2>Secured vs. target</h2>${S.events.map(e=>{const g=sum(e.tiers,t=>t.p*t.s),v=sum(won(d=>d.e===e.id),d=>d.amt);return `<div class="row"><span>${esc(e.title)}</span><span class="sub">${money(v)} / ${money(g)}</span></div>${bar(v,g)}`}).join('')}</div>
+  <div class="card"><h2>Recent Activity</h2>${S.notes.filter(n=>n.to==='org').slice(0,5).map(n=>`<span>${esc(n.text)}</span>`).join('')}</div>`},
+ 'My Events':()=>`<div class="row"><h2>Your events</h2>${btn('new','','+ Create New Event','primary')}</div><div class="grid">${S.events.filter(e=>hit(e.title)).map(eventCard).join('')}</div>`,
+ 'Sponsor Requests':()=>columns(S.deals.filter(d=>hit(sp(d.s).name+ev(d.e).title)),[['Pending',['Pending','Invited']],['Negotiating',['Negotiating']],['Confirmed',['Confirmed']],['Declined',['Declined']]]),
+ 'Find Sponsors':()=>`<div class="grid"><label>Industry<select data-f="ind">${opt([['','All'],...new Set(S.sponsors.map(s=>s.ind))],f.ind)}</select></label><label>Budget range<select data-f="bud">${opt([['','Any'],...new Set(S.sponsors.map(s=>s.budget))],f.bud)}</select></label></div>
+  <div class="grid">${S.sponsors.filter(s=>(!f.ind||s.ind===f.ind)&&(!f.bud||s.budget===f.bud)&&hit(s.name)).map(s=>`<div class="card"><span class="tag" style="justify-self:start">${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><h3>${esc(s.name)}</h3><span class="sub">${esc(s.ind)}, ${esc(s.budget)}</span><span>Audience: ${esc(s.aud)}</span><span class="sub">Events: ${esc(s.cats)}</span>${btn('invite',s.id,'Invite to Sponsor','primary')}</div>`).join('')}</div>`
+};
+
+/* ===== Company pages ===== */
+function market(){const l=S.events.filter(e=>(!f.cat||e.cat===f.cat)&&low(e)<=f.max&&hit(e.title));
+ l.sort((a,b)=>f.sort==='cpr'?low(a)/a.aud-low(b)/b.aud:f.sort==='aud'?b.aud-a.aud:a.date.localeCompare(b.date));
+ return l.map(e=>`<div class="card"><div class="row">${tag(e.cat)}<span class="tag">${money(low(e)/e.aud,2)} / person</span></div><h3>${esc(e.title)}</h3><span class="sub">${e.date}, ${esc(e.loc)}</span><span>${e.aud} expected, from ${money(low(e))}</span>${btn('view',e.id,'View pitch','primary')}</div>`).join('')||'<p class="sub">No events match. Clear a filter or raise the budget.</p>'}
+const co={
+ 'Discover Events':()=>`<div class="seg" style="justify-self:start">${['','Tech','Sports','Academic','Cultural'].map(c=>`<button data-a="cat" data-id="${c}" aria-pressed="${f.cat===c}">${c||'All'}</button>`).join('')}</div>
+  <div class="grid"><label>Sponsorship type<select data-f="type">${opt([['','All'],'Cash','In-Kind'],f.type)}</select></label><label><span id="ml">Max budget ${money(f.max)}</span><input type="range" min="100" max="2000" step="50" value="${f.max}" data-f="max"></label><label>Sort<select data-f="sort">${opt([['cpr','Lowest Cost-per-Reach'],['aud','Largest Audience'],['date','Soonest Date']],f.sort)}</select></label><label>Currency<select data-f="rs">${opt([['','$'],['1','Rs.']],S.rs?'1':'')}</select></label></div><div class="grid" id="res">${market()}</div>`,
+ 'My Pipeline':()=>columns(S.deals.filter(d=>d.s===S.co&&hit(ev(d.e).title)),[['Sent',['Pending','Invited']],['Negotiating',['Negotiating']],['Confirmed',['Confirmed']],['Declined',['Declined']]]),
+ 'ROI & Analytics':()=>{const w=won(d=>d.s===S.co),ids=[...new Set(w.map(d=>d.e))],reach=sum(ids,i=>ev(i).aud),spend=sum(w,d=>d.amt),max=Math.max(1,...ids.map(i=>ev(i).aud));
+  return kpis([['Total Budget Committed',money(spend)],['Total Estimated Audience Reach',reach],['Average Cost-per-Reach',reach?money(spend/reach,2):'—'],['Confirmed Events',ids.length]])+`<div class="card"><h2>Estimated reach by sponsored event</h2>${ids.map(i=>`<div class="row"><span>${esc(ev(i).title)}</span><span class="sub">${ev(i).aud}</span></div>${bar(ev(i).aud,max)}`).join('')||'<span class="sub">Confirm a deal to see reach here.</span>'}</div>`},
+ 'Company Profile':()=>{const c=sp(S.co);return `<form id="profile" class="card">${[['name','Company Name'],['ind','Industry'],['aud','Target Audience'],['cats','Preferred Event Categories'],['budget','Monthly Sponsorship Budget']].map(([k,l])=>`<label>${l}<input name="${k}" value="${esc(c[k])}" required></label>`).join('')}<button class="btn primary">Save profile</button></form>`}
+};
+
+/* ===== Drawers ===== */
+const show=h=>{$('#dlg').innerHTML=`<div class="stack">${btn('close','','Close')}${h}</div>`;if(!$('#dlg').open)$('#dlg').showModal()};
+function viewEvent(id){const e=ev(id);show(`<h1>${esc(e.title)}</h1><p class="sub">${e.date}, ${esc(e.loc)}</p><p>${esc(e.pitch)}</p><h2>Audience</h2><p>${e.aud} expected. ${esc(e.demo)}</p><h2>Past reach</h2><p>${esc(e.past)}</p><h2>Tiers</h2>
+ ${e.tiers.map((t,i)=>`<div class="card"><div class="row"><h3>${esc(t.n)}</h3><span>${money(t.p)} ${t.k}</span></div>${t.perks.split(',').map(p=>`<span>✓ ${esc(p.trim())}</span>`).join('')}<span class="sub">${Math.max(0,t.s-taken(e,i))} of ${t.s} left</span></div>`).join('')}
+ <form id="offer" data-id="${id}"><h2>Send Sponsorship Offer</h2><label>Tier<select name="t">${opt(e.tiers.map((t,i)=>[i,t.n]),0)}</select></label><label>Type<select name="k">${opt(['Cash','In-Kind'],e.tiers[0].k)}</select></label><label>Value in USD<input name="amt" type="number" min="1" value="${e.tiers[0].p}" required></label><label>Message<textarea name="note" rows="3" required></textarea></label><button class="btn primary">Send offer</button></form>`)}
+function viewDeal(id){const d=S.deals.find(x=>x.id===id),e=ev(d.e),o=S.role==='org';
+ const acts=(o?['Pending','Negotiating']:['Invited']).includes(d.st)?btn('yes',id,'Accept Deal','primary')+(o?btn('counter',id,'Counter / Message'):'')+btn('no',id,'Decline'):'';
+ show(`<h1>${esc(o?sp(d.s).name:e.title)}</h1><div class="row"><span>${esc(e.tiers[d.t].n)}, ${money(d.amt)} ${d.k}</span>${tag(d.st)}</div><p>${esc(d.note)}</p><div class="row" style="justify-content:start">${acts}</div><h2>Messages</h2>
+ ${d.msgs.map(m=>`<div class="msg"><b>${esc(m.from)}</b><br>${esc(m.text)}</div>`).join('')||'<p class="sub">No messages yet.</p>'}
+ <form id="chat" data-id="${id}"><textarea name="text" rows="2" aria-label="Message" required></textarea><button class="btn primary">Send message</button></form>`)}
+function newEvent(){show(`<h1>Create New Event</h1><form id="create" novalidate>
+ <fieldset class="stack" id="s1"><legend>Step 1: Basics</legend><label>Title<input name="title" required></label><label>Category<select name="cat">${opt(['Tech','Sports','Academic','Cultural'])}</select></label><label>Date<input name="date" type="date" required></label><label>Location<input name="loc" required></label><label>Expected Audience<input name="aud" type="number" min="1" required></label><label>Short Pitch<textarea name="pitch" required></textarea></label><label>Audience Highlights<input name="demo" placeholder="CS students, ages 18–23" required></label>${btn('next','','Continue to tiers','primary')}</fieldset>
+ <fieldset class="stack" id="s2" hidden><legend>Step 2: Sponsorship Tiers</legend><div class="stack" id="tiers">${tierRow()+tierRow()}</div>${btn('tier','','Add third tier')}<button class="btn primary">Publish event</button></fieldset></form>`)}
+const tierRow=()=>`<div class="card tr"><label>Tier Name<input data-k="n" required></label><label>Type<select data-k="k">${opt(['Cash','In-Kind'])}</select></label><label>Price in USD<input data-k="p" type="number" min="1" required></label><label>Slots Available<input data-k="s" type="number" min="1" value="1" required></label><label>Perks (comma-separated)<input data-k="perks" required></label></div>`;
+
+/* ===== Render and events ===== */
+function render(){const o=S.role==='org',pages=o?org:co,who=o?'org':S.co;
+ $('#roles').innerHTML=[['org','Organizer Workspace'],['co','Company / Sponsor Portal']].map(([k,l])=>`<button data-a="role" data-id="${k}" aria-pressed="${S.role===k}">${l}</button>`).join('');
+ $('#nav').innerHTML=Object.keys(pages).map(p=>`<button data-a="tab" data-id="${p}" aria-pressed="${S.tab[S.role]===p}">${p}</button>`).join('');
+ const n=S.notes.filter(x=>x.to===who&&!x.read).length;$('#bell').textContent='🔔'+(n?' '+n:'');$('#bell').setAttribute('aria-label',n+' unread notifications');
+ $('#me').textContent=o?'Organizer':sp(S.co).name;
+ $('#app').innerHTML=`<div class="row"><h1>${S.tab[S.role]}</h1>${o?'':`<select id="as" aria-label="Viewing as company" style="width:auto">${opt(S.sponsors.map(s=>[s.id,s.name]),S.co)}</select>`}</div>`+pages[S.tab[S.role]]()}
+function setStatus(d,st){const e=ev(d.e);if(st==='Confirmed'&&taken(e,d.t)>=e.tiers[d.t].s)return toast('No slots left in this tier');
+ d.st=st;notify(S.role==='org'?d.s:'org',`${sp(d.s).name}, ${e.title}: ${st}`);toast('Deal '+st.toLowerCase())}
+let armed;
+document.addEventListener('click',x=>{const b=x.target.closest('[data-a]');if(!b)return;const {a,id}=b.dataset,d=S.deals.find(z=>z.id===id);
+ if(a==='close')return $('#dlg').close();
+ if(a==='view')return viewEvent(id);if(a==='deal')return viewDeal(id);if(a==='new')return newEvent();
+ if(a==='counter'){d.st='Negotiating';save();render();viewDeal(id);return $('#chat textarea').focus()}
+ if(a==='next'){const bad=[...$('#s1').querySelectorAll('input,textarea')].find(i=>!i.checkValidity());if(bad)return bad.reportValidity();$('#s1').hidden=true;$('#s2').hidden=false;return}
+ if(a==='tier'){$('#tiers').insertAdjacentHTML('beforeend',tierRow());return b.remove()}
+ if(a==='role')S.role=id;if(a==='tab')S.tab[S.role]=id;if(a==='cat')f.cat=id;
+ if(a==='yes'||a==='no'){setStatus(d,a==='yes'?'Confirmed':'Declined');viewDeal(id)}
+ if(a==='invite')return show(`<h1>Invite ${esc(sp(id).name)}</h1><form id="inv" data-id="${id}"><label>Event and tier<select name="pick">${opt(S.events.flatMap(e=>e.tiers.map((t,i)=>[e.id+':'+i,e.title+', '+t.n])))}</select></label><label>Your pitch<textarea name="note" required></textarea></label><button class="btn primary">Send invite</button></form>`);
+ if(a==='bell'){const who=S.role==='org'?'org':S.co,l=S.notes.filter(n=>n.to===who);show('<h1>Notifications</h1>'+(l.map(n=>`<div class="msg">${esc(n.text)}</div>`).join('')||'<p>Nothing new.</p>'));l.forEach(n=>n.read=true)}
+ if(a==='reset'){if(!armed){armed=true;b.textContent='Click again to reset';setTimeout(()=>{armed=false;b.textContent='Reset Demo Data'},3000);return}S=seed();armed=false;b.textContent='Reset Demo Data';toast('Demo data restored')}
+ save();render()});
+document.addEventListener('input',x=>{const t=x.target;
+ if(t.id==='q'){q=t.value;render()}
+ if(t.dataset.f==='max'){f.max=+t.value;$('#ml').textContent='Max budget '+money(f.max);$('#res').innerHTML=market()}});
+document.addEventListener('change',x=>{const t=x.target,k=t.dataset.f;
+ if(t.name==='t'){const F=t.form,tier=ev(F.dataset.id).tiers[t.value];F.k.value=tier.k;F.amt.value=tier.p}
+ if(t.id==='as'){S.co=t.value;save();render()}
+ if(k&&k!=='max'){if(k==='rs'){S.rs=!!t.value;save()}else f[k]=t.value;render()}});
+document.addEventListener('submit',x=>{x.preventDefault();const F=x.target,v=Object.fromEntries(new FormData(F)),id=F.dataset.id,nid='d'+Date.now();
+ const dup=(e,s)=>S.deals.some(d=>d.e===e&&d.s===s&&d.st!=='Declined');
+ if(F.id==='chat'){const d=S.deals.find(z=>z.id===id),o=S.role==='org';d.msgs.push({from:o?'Organizer':sp(d.s).name,text:v.text});if(o&&d.st==='Pending')d.st='Negotiating';notify(o?d.s:'org',`New message about ${ev(d.e).title} (${sp(d.s).name})`);save();render();return viewDeal(id)}
+ if(F.id==='offer'){if(dup(id,S.co))return toast('You already have a deal for this event');S.deals.push({...D(nid,id,S.co,+v.t,'Pending',v.note),amt:+v.amt,k:v.k});notify('org',`${sp(S.co).name} requested ${ev(id).tiers[v.t].n} for ${ev(id).title}`);toast(`Offer sent to ${ev(id).title}!`)}
+ if(F.id==='inv'){const [e,i]=v.pick.split(':'),t=ev(e).tiers[i];if(dup(e,id))return toast('This company already has a deal for that event');S.deals.push({...D(nid,e,id,+i,'Invited',v.note),amt:t.p,k:t.k});notify(id,`You are invited to sponsor ${ev(e).title}`);toast('Invite sent')}
+ if(F.id==='profile'){Object.assign(sp(S.co),v);toast('Profile saved')}
+ if(F.id==='create'){const tiers=[...F.querySelectorAll('.tr')].map(r=>Object.fromEntries([...r.querySelectorAll('[data-k]')].map(i=>[i.dataset.k,i.value.trim()])));
+  if(tiers.some(t=>!t.n||!t.perks||!(t.p>0)||!(t.s>0)))return toast('Fill in every tier field');
+  S.events.push(E('e'+Date.now(),v.title,v.cat,v.date,v.loc,+v.aud,v.demo,'First edition',tiers.map(t=>T(t.n,t.k,+t.p,+t.s,t.perks)),v.pitch));toast('Event published')}
+ save();$('#dlg').close();render()});
+render();
+</script>
+</body>
+</html>
