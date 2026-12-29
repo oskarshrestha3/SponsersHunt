@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEB Class 12 GPA Calculator</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #111827;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --danger: #ef4444;
+      --success: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Banner Image */
+    .banner {
+      width: 100%;
+      height: 130px;
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 18px;
+      position: relative;
+      background: linear-gradient(135deg, #1e3a8a, #0f172a);
+      border: 1px solid var(--border);
+    }
+
+    .banner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .banner-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: linear-gradient(to right, rgba(11, 15, 25, 0.85), rgba(11, 15, 25, 0.25));
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* Student / School Avatar */
+    .avatar-wrap {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      overflow: hidden;
+      background: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .avatar-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-placeholder {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 4px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .img-btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .img-btn:hover {
+      border-color: var(--accent);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 8px 6px;
+      vertical-align: middle;
+    }
+
+    input, select {
+      width: 100%;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-remove {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      cursor: pointer;
+    }
+
+    .btn-remove:hover {
+      color: #fff;
+      background: var(--danger);
+      border-color: var(--danger);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    button.secondary:hover {
+      background: #1f2937;
+    }
+
+    .result-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .gpa-value {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--success);
+    }
+
+    .gpa-meta {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .ng-warning {
+      color: var(--danger);
+      font-size: 0.88rem;
+      margin-top: 8px;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Banner + Avatar Section -->
+    <div class="banner">
+      <img id="bannerImg" alt="Banner" />
+      <div class="banner-overlay">
+        <div class="header-left">
+          <label class="avatar-wrap" title="Click to upload photo">
+            <img id="avatarImg" alt="Profile" style="display: none;" />
+            <span class="avatar-placeholder" id="avatarPlaceholder">Add Photo</span>
+            <input type="file" id="avatarInput" accept="image/*" hidden onchange="previewImage(event, 'avatarImg', 'avatarPlaceholder')" />
+          </label>
+          <div>
+            <h1>NEB Class 12 GPA Calculator</h1>
+            <p class="subtitle">Upload a photo/banner or use your own image URLs.</p>
+          </div>
+        </div>
+        <label class="img-btn">
+          Change Banner
+          <input type="file" id="bannerInput" accept="image/*" hidden onchange="previewImage(event, 'bannerImg')" />
+        </label>
+      </div>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 34%;">Subject</th>
+          <th style="width: 18%;">Credit Hr</th>
+          <th style="width: 20%;">Marks (%)</th>
+          <th style="width: 20%;">Grade</th>
+          <th style="width: 8%;"></th>
+        </tr>
+      </thead>
+      <tbody id="subjectRows"></tbody>
+    </table>
+
+    <div class="actions">
+      <button class="secondary" onclick="addRow()">+ Add Subject</button>
+      <button class="primary" onclick="calculateGPA()">Calculate GPA</button>
+      <button class="secondary" onclick="resetDefaults()">Reset</button>
+    </div>
+
+    <div class="result-box">
+      <div>
+        <div class="gpa-meta">Final Grade Point Average</div>
+        <div class="gpa-value" id="finalGpa">0.00</div>
+        <div class="ng-warning" id="ngWarning" style="display: none;">
+          ⚠ One or more subjects are marked NG (Not Graded).
+        </div>
+      </div>
+      <div class="gpa-meta" style="text-align: right;">
+        <div>Total Credit Hours: <strong id="totalCredits" style="color: var(--text);">0</strong></div>
+        <div>Overall Letter Grade: <strong id="overallGrade" style="color: var(--text);">-</strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GRADE_POINTS = {
+      "A+": 4.0,
+      "A": 3.6,
+      "B+": 3.2,
+      "B": 2.8,
+      "C+": 2.4,
+      "C": 2.0,
+      "D": 1.6,
+      "NG": 0.0
+    };
+
+    const DEFAULT_SUBJECTS = [
+      { name: "Compulsory English", credit: 4, grade: "A" },
+      { name: "Compulsory Nepali", credit: 3, grade: "B+" },
+      { name: "Mathematics", credit: 5, grade: "A" },
+      { name: "Physics", credit: 5, grade: "B+" },
+      { name: "Chemistry", credit: 5, grade: "B+" },
+      { name: "Computer Science", credit: 5, grade: "A+" }
+    ];
+
+    function previewImage(event, imgId, placeholderId = null) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = document.getElementById(imgId);
+        img.src = e.target.result;
+        img.style.display = "block";
+        if (placeholderId) {
+          document.getElementById(placeholderId).style.display = "none";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function percentToGrade(pct) {
+      if (pct >= 90) return "A+";
+      if (pct >= 80) return "A";
+      if (pct >= 70) return "B+";
+      if (pct >= 60) return "B";
+      if (pct >= 50) return "C+";
+      if (pct >= 40) return "C";
+      if (pct >= 35) return "D";
+      return "NG";
+    }
+
+    function gpaToLetter(gpa) {
+      if (gpa >= 3.61) return "A+";
+      if (gpa >= 3.21) return "A";
+      if (gpa >= 2.81) return "B+";
+      if (gpa >= 2.41) return "B";
+      if (gpa >= 2.01) return "C+";
+      if (gpa >= 1.61) return "C";
+      if (gpa > 0) return "D";
+      return "NG";
+    }
+
+    function addRow(name = "", credit = 4, grade = "A") {
+      const tbody = document.getElementById("subjectRows");
+      const tr = document.createElement("tr");
+
+      const options = Object.keys(GRADE_POINTS)
+        .map(g => `<option value="${g}" ${g === grade ? "selected" : ""}>${g} (${GRADE_POINTS[g].toFixed(1)})</option>`)
+        .join("");
+
+      tr.innerHTML = `
+        <td><input type="text" placeholder="Subject name" value="${name}"></td>
+        <td><input type="number" class="credit" min="1" max="10" step="0.5" value="${credit}"></td>
+        <td><input type="number" class="percent" min="0" max="100" placeholder="Optional" oninput="syncGrade(this)"></td>
+        <td><select class="grade" onchange="calculateGPA()">${options}</select></td>
+        <td><button class="btn-remove" title="Remove" onclick="removeRow(this)">✕</button></td>
+      `;
+
+      tbody.appendChild(tr);
+    }
+
+    function syncGrade(input) {
+      const val = parseFloat(input.value);
+      if (!isNaN(val) && val >= 0 && val <= 100) {
+        const select = input.closest("tr").querySelector(".grade");
+        select.value = percentToGrade(val);
+        calculateGPA();
+      }
+    }
+
+    function removeRow(btn) {
+      btn.closest("tr").remove();
+      calculateGPA();
+    }
+
+    function calculateGPA() {
+      const rows = document.querySelectorAll("#subjectRows tr");
+      let totalWeightedPoints = 0;
+      let totalCredits = 0;
+      let hasNG = false;
+
+      rows.forEach(row => {
+        const credit = parseFloat(row.querySelector(".credit").value) || 0;
+        const grade = row.querySelector(".grade").value;
+        const point = GRADE_POINTS[grade] ?? 0;
+
+        if (grade === "NG") hasNG = true;
+
+        totalWeightedPoints += credit * point;
+        totalCredits += credit;
+      });
+
+      const gpa = totalCredits > 0 ? totalWeightedPoints / totalCredits : 0;
+
+      document.getElementById("finalGpa").textContent = gpa.toFixed(2);
+      document.getElementById("totalCredits").textContent = totalCredits;
+      document.getElementById("overallGrade").textContent = hasNG ? "NG" : gpaToLetter(gpa);
+      document.getElementById("ngWarning").style.display = hasNG ? "block" : "none";
+    }
+
+    function resetDefaults() {
+      const tbody = document.getElementById("subjectRows");
+      tbody.innerHTML = "";
+      DEFAULT_SUBJECTS.forEach(s => addRow(s.name, s.credit, s.grade));
+      calculateGPA();
+    }
+
+    resetDefaults();
+  </script>
+</body>
+</html>
